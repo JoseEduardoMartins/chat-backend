@@ -17,7 +17,7 @@ COPY . .
 RUN npm run build
 
 # Exponha a porta que a aplicação utiliza
-EXPOSE 3000
+EXPOSE 3005
 
 # Comando para iniciar a aplicação
-CMD ["npm", "run", "start:dev"]
+CMD ["npm", "run", "start:prod"]
