@@ -1,6 +1,4 @@
-import { Column, Entity, PrimaryGeneratedColumn, OneToMany } from 'typeorm';
-import { Contact } from 'src/modules/contacts/entities/contact.entity';
-import { Message } from 'src/modules/messages/entities/message.entity';
+import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
 
 @Entity({
   name: 'user',
@@ -44,6 +42,7 @@ export class User {
     type: 'varchar',
     name: 'password',
     length: 300,
+    select: false,
   })
   password: string;
 
@@ -52,6 +51,7 @@ export class User {
     name: 'security_code',
     length: 6,
     nullable: true,
+    select: false,
   })
   securityCode?: string;
 
@@ -94,18 +94,6 @@ export class User {
     nullable: true,
   })
   deletedAt?: Date;
-
-  @OneToMany(() => Contact, (contact) => contact.user)
-  contacts: Contact[];
-
-  @OneToMany(() => Contact, (contact) => contact.userContact)
-  userContacts: Contact[];
-
-  @OneToMany(() => Message, (message) => message.sender)
-  messageSender: Message[];
-
-  @OneToMany(() => Message, (message) => message.receiver)
-  messageReceiver: Message[];
 
   constructor(user?: Partial<User>) {
     this.id = user?.id;

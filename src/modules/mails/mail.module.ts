@@ -21,7 +21,7 @@ import { MailService } from './mail.service';
           },
         },
         defaults: {
-          from: configService.get<string>('mail.to'),
+          from: configService.get<string>('mail.from'),
         },
         template: {
           dir: process.cwd() + '/src/modules/mails/templates/',

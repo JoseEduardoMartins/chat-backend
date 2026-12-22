@@ -1,4 +1,6 @@
-import * as md5 from 'md5';
-const key = process.env.APP_KEY;
+import * as bcrypt from 'bcryptjs';
 
-export const encrypt = (value: string) => md5(value + key);
+export const hashPassword = (value: string) => bcrypt.hash(value, 10);
+
+export const comparePassword = (value: string, hash: string) =>
+  bcrypt.compare(value, hash);
