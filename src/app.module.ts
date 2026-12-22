@@ -7,6 +7,7 @@ import databaseConfig from './config/database.config';
 import mailConfig from './config/mail.config';
 //MODULES
 import { AuthModule } from './modules/auth/auth.module';
+import { ConversationsModule } from './modules/conversations/conversations.module';
 import { MailModule } from './modules/mails/mail.module';
 import { UserModule } from './modules/users/users.module';
 //DECORATORS
@@ -36,6 +37,7 @@ import { UniqueConstraint } from './common/decorators/is-unique.validator';
       inject: [ConfigService],
     }),
     AuthModule,
+    ConversationsModule,
     MailModule,
     UserModule,
   ],
