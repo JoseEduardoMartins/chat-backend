@@ -1,17 +1,18 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsString, IsEmail, Length } from 'class-validator';
-import { encrypt } from '../../../common/helpers/crypto';
+import { IsEmail, IsString, Length } from 'class-validator';
 
 export class SignInAuthDto {
   @ApiProperty({ required: true })
+  @Transform(({ value }) =>
+    typeof value === 'string' ? value.trim().toLowerCase() : value,
+  )
   @IsEmail()
   @Length(0, 150)
   email: string;
 
   @ApiProperty({ required: true })
   @IsString()
-  @Transform(({ value }) => encrypt(value))
-  @Length(8, 300)
+  @Length(1, 72)
   password: string;
 }
