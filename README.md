@@ -1,73 +1,66 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="200" alt="Nest Logo" /></a>
-</p>
+# chat-backend
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+API do Chat: salas públicas e conversas privadas 1:1 com mensagens em tempo real.
+NestJS 10, MySQL (TypeORM), JWT e Socket.IO. O front está em `chat-frontend`.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://coveralls.io/github/nestjs/nest?branch=master" target="_blank"><img src="https://coveralls.io/repos/github/nestjs/nest/badge.svg?branch=master#9" alt="Coverage" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
-
-## Description
-
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
-
-## Installation
+## Como rodar
 
 ```bash
-$ npm install
+cp .env.example .env          # defina JWT_SECRET
+docker compose up -d db       # MySQL em localhost:3312
+npm install
+npm run start:dev             # API em http://localhost:3005 · Swagger em /api
 ```
 
-## Running the app
+Sem `MAIL_HOST` configurado, o código de confirmação do cadastro aparece no log
+do backend (`SMTP não configurado — código de confirmação de ...`).
+
+## Testes
+
+Testes de ponta a ponta contra um banco `chat_test` no mesmo MySQL (HTTP + socket):
 
 ```bash
-# development
-$ npm run start
-
-# watch mode
-$ npm run start:dev
-
-# production mode
-$ npm run start:prod
+docker exec chat-db mysql -uroot -proot -e "CREATE DATABASE IF NOT EXISTS chat_test"
+npm test
 ```
 
-## Test
+## Como funciona
 
-```bash
-# unit tests
-$ npm run test
+**Conversas** (`conversation`) têm dois tipos:
 
-# e2e tests
-$ npm run test:e2e
+- `public` — sala com nome, listada no diretório. Qualquer usuário logado pode ler
+  (pré-visualizar), mas só envia mensagem depois de entrar.
+- `direct` — conversa privada entre dois usuários, única por par (`direct_key`).
+  Quem não participa recebe 404.
 
-# test coverage
-$ npm run test:cov
-```
+Participantes ficam em `conversation_member` (com `last_read_message_id` para as
+não lidas) e as mensagens em `message` (edição e exclusão só por quem enviou).
 
-## Support
+### REST (header `token` ou `Authorization: Bearer`)
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+| Método | Rota | O que faz |
+| --- | --- | --- |
+| POST | `/auth/sign-up`, `/auth/confirm-sign-up`, `/auth/sign-in` | cadastro, confirmação e login |
+| GET | `/auth/me` | usuário logado + token renovado |
+| GET | `/users?search=` | busca usuários para conversa privada |
+| GET | `/conversations` | minhas conversas (não lidas e última mensagem) |
+| GET / POST | `/conversations/public` | diretório (`?search=`) / criar sala |
+| POST | `/conversations/direct` | abrir conversa privada (`{ userId }`) |
+| GET | `/conversations/:id` | detalhes e participantes |
+| POST | `/conversations/:id/join` · `/leave` | entrar / sair de sala pública |
+| GET / POST | `/conversations/:id/messages` | listar (`?before=&limit=`) / enviar |
+| POST | `/conversations/:id/read` | marcar como lida |
+| PATCH / DELETE | `/messages/:id` | editar / apagar a própria mensagem |
 
-## Stay in touch
+### Socket.IO (namespace `/chat`, `auth: { token }`)
 
-- Author - [Kamil Myśliwiec](https://kamilmysliwiec.com)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
+Ao conectar, o socket entra nas salas `user:<id>` e `conv:<id>` de cada conversa.
 
-## License
+- Servidor → cliente: `message:new`, `message:updated`, `conversation:upsert`,
+  `conversation:removed`, `conversation:members`, `conversation:read`, `typing`,
+  `presence:list`, `presence:online`, `presence:offline`, `auth:error`.
+- Cliente → servidor: `typing { conversationId, isTyping }`,
+  `conversation:watch` / `conversation:unwatch { conversationId }` (acompanhar uma
+  sala pública sem entrar).
 
-Nest is [MIT licensed](LICENSE).
+O envio de mensagem é feito por REST; a entrega para os outros é pelo socket.
