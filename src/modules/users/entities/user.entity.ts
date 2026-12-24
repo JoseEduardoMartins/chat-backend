@@ -56,6 +56,23 @@ export class User {
   securityCode?: string;
 
   @Column({
+    type: 'datetime',
+    name: 'security_code_expires_at',
+    nullable: true,
+    select: false,
+  })
+  securityCodeExpiresAt?: Date | null;
+
+  /** Erros seguidos no código atual; no limite, o código é descartado. */
+  @Column({
+    type: 'int',
+    name: 'security_code_attempts',
+    default: 0,
+    select: false,
+  })
+  securityCodeAttempts?: number;
+
+  @Column({
     type: 'boolean',
     name: 'is_actived',
     default: true,
