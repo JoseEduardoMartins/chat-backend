@@ -179,6 +179,9 @@ export class ConversationsService {
         lastReadMessageId: await this.latestMessageId(id),
       })
       .orIgnore()
+      // Sem isso, quando o IGNORE pula a linha (já é membro) o TypeORM tenta
+      // preencher o id da entidade e quebra com 500.
+      .updateEntity(false)
       .execute();
 
     this.gateway.addUserToConversation(userId, id);
