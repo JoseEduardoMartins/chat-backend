@@ -160,6 +160,23 @@ describe('Conversas (e2e)', () => {
       expect((await received).content).toBe('Que filme?');
     });
 
+    it('entrar de novo numa sala em que já está não quebra nem duplica', async () => {
+      const { body: room } = await api(ana).post('/conversations/public', {
+        name: 'Corrida',
+      });
+      await api(bruno).post(`/conversations/${room.id}/join`).expect(200);
+      const again = await api(bruno)
+        .post(`/conversations/${room.id}/join`)
+        .expect(200);
+      expect(again.body.memberCount).toBe(2);
+      // A dona também é membro: entrar não rebaixa o papel dela.
+      await api(ana).post(`/conversations/${room.id}/join`).expect(200);
+      const { body: detail } = await api(ana)
+        .get(`/conversations/${room.id}`)
+        .expect(200);
+      expect(detail.members.find((m) => m.id === ana.id).role).toBe('owner');
+    });
+
     it('busca salas pelo nome', async () => {
       const res = await api(carla)
         .get('/conversations/public')

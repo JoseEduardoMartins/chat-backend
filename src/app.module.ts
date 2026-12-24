@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
+import { APP_GUARD } from '@nestjs/core';
+import { ThrottlerModule } from '@nestjs/throttler';
 import { TypeOrmModule, TypeOrmModuleOptions } from '@nestjs/typeorm';
 //CONFIG
 import appConfig from './config/app.config';
@@ -7,9 +9,12 @@ import databaseConfig from './config/database.config';
 import mailConfig from './config/mail.config';
 //MODULES
 import { AuthModule } from './modules/auth/auth.module';
+import { HealthController } from './modules/health/health.controller';
 import { ConversationsModule } from './modules/conversations/conversations.module';
 import { MailModule } from './modules/mails/mail.module';
 import { UserModule } from './modules/users/users.module';
+//GUARDS
+import { HttpThrottlerGuard } from './common/guards/http-throttler.guard';
 //DECORATORS
 import { ExistConstraint } from './common/decorators/is-exist.validator';
 import { UniqueConstraint } from './common/decorators/is-unique.validator';
@@ -31,16 +36,28 @@ import { UniqueConstraint } from './common/decorators/is-unique.validator';
           database: configService.get<string>('database.name'),
           username: configService.get<string>('database.username'),
           password: configService.get<string>('database.userpassword'),
+          // Datas sempre em UTC no banco, qualquer que seja o fuso do servidor.
+          timezone: 'Z',
           autoLoadEntities: true,
           synchronize: true,
         }) as TypeOrmModuleOptions,
       inject: [ConfigService],
+    }),
+    // Limite geral por IP; as rotas de conta têm limites próprios mais baixos.
+    ThrottlerModule.forRoot({
+      throttlers: [{ name: 'default', ttl: 60_000, limit: 300 }],
+      skipIf: () => process.env.THROTTLE_DISABLED === 'true',
     }),
     AuthModule,
     ConversationsModule,
     MailModule,
     UserModule,
   ],
-  providers: [UniqueConstraint, ExistConstraint],
+  controllers: [HealthController],
+  providers: [
+    UniqueConstraint,
+    ExistConstraint,
+    { provide: APP_GUARD, useClass: HttpThrottlerGuard },
+  ],
 })
 export class AppModule {}

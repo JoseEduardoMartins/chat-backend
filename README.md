@@ -15,6 +15,16 @@ npm run start:dev             # API em http://localhost:3005 · Swagger em /api
 Sem `MAIL_HOST` configurado, o código de confirmação do cadastro aparece no log
 do backend (`SMTP não configurado — código de confirmação de ...`).
 
+## Segurança da conta
+
+- Código de 6 números (confirmação e redefinição de senha) vale 15 minutos e é
+  descartado depois de 5 erros seguidos; reenviar gera um novo.
+- Limite de tentativas por IP: login 10/min, código 10 a cada 10 min,
+  cadastro/reenvio/esqueci a senha 5 a cada 10 min, demais rotas 300/min.
+  Atrás de proxy, defina `TRUST_PROXY=true` para o limite usar o IP real.
+- "Reenviar" e "esqueci a senha" respondem igual para e-mail que não existe.
+- Headers de segurança com helmet; datas gravadas em UTC.
+
 ## Testes
 
 Testes de ponta a ponta contra um banco `chat_test` no mesmo MySQL (HTTP + socket):
@@ -41,7 +51,10 @@ não lidas) e as mensagens em `message` (edição e exclusão só por quem envio
 | Método | Rota | O que faz |
 | --- | --- | --- |
 | POST | `/auth/sign-up`, `/auth/confirm-sign-up`, `/auth/sign-in` | cadastro, confirmação e login |
+| POST | `/auth/resend-code` | reenvia o código de confirmação |
+| POST | `/auth/forgot-password`, `/auth/reset-password` | código por e-mail e nova senha |
 | GET | `/auth/me` | usuário logado + token renovado |
+| GET | `/health` | API e banco no ar |
 | GET | `/users?search=` | busca usuários para conversa privada |
 | GET | `/conversations` | minhas conversas (não lidas e última mensagem) |
 | GET / POST | `/conversations/public` | diretório (`?search=`) / criar sala |
