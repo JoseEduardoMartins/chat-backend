@@ -1,6 +1,7 @@
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { useContainer } from 'class-validator';
+import helmet from 'helmet';
 import { AppModule } from './app.module';
 import { ConfiguredIoAdapter } from './common/adapters/socket-io.adapter';
 
@@ -13,6 +14,12 @@ export function configureApp(app: INestApplication) {
     .split(',')
     .map((origin) => origin.trim());
 
+  // Atrás de proxy (Render etc.), o IP real vem do X-Forwarded-For — usado no limite.
+  if (config.get<boolean>('app.trustProxy'))
+    app.getHttpAdapter().getInstance().set('trust proxy', 1);
+
+  // CSP fica de fora: a API só devolve JSON e o Swagger UI usa script inline.
+  app.use(helmet({ contentSecurityPolicy: false }));
   app.enableCors({ origin: origins });
   app.useWebSocketAdapter(new ConfiguredIoAdapter(app, origins));
 

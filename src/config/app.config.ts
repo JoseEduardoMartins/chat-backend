@@ -5,4 +5,5 @@ export default registerAs('app', () => ({
   jwtSecret: process.env.JWT_SECRET || 'dev-only-secret-change-me',
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
   corsOrigin: process.env.CORS_ORIGIN || 'http://localhost:3000',
+  trustProxy: process.env.TRUST_PROXY === 'true',
 }));
